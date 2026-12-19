@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1d4ed8" />
+  <title>مرجعي</title>
+  <style>
+    body {
+      font-family: Tahoma, Arial, sans-serif;
+      background: #f4f6f9;
+      margin: 0;
+      padding: 18px;
+      color: #1f2937;
+    }
+    .app {
+      max-width: 720px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    h1 {
+      margin: 0;
+      color: #1d4ed8;
+      font-size: 26px;
+    }
+    .btn-reset {
+      border: 1px solid #e5e7eb;
+      background: #fff;
+      color: #6b7280;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .search-box {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 12px 14px;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      font-size: 15px;
+      margin-bottom: 18px;
+    }
+    .subject-card {
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      background: #f9fafb;
+    }
+    .subject-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .subject-title {
+      font-weight: bold;
+      font-size: 17px;
+    }
+    .count {
+      font-size: 13px;
+      color: #6b7280;
+      margin-right: 6px;
+    }
+    .actions button {
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      cursor: pointer;
+      font-size: 13px;
+      margin-right: 6px;
+    }
+    .btn-upload {
+      background: #2563eb;
+      color: #fff;
+    }
+    .btn-summary {
+      background: #e0e7ff;
+      color: #1e40af;
+    }
+    .lectures {
+      margin: 10px 0 0;
+      padding-right: 20px;
+      font-size: 14px;
+      color: #374151;
+    }
+    .btn-add {
+      width: 100%;
+      margin-top: 14px;
+      padding: 13px;
+      border: 2px dashed #93c5fd;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .empty {
+      text-align: center;
+      color: #6b7280;
+      padding: 20px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top-bar">
+      <h1>مرجعي</h1>
+      <button class="btn-reset" onclick="resetData()">إعادة ضبط</button>
+    </div>
+
+    <input
+      type="text"
+      id="searchInput"
+      class="search-box"
+      placeholder="ابحث في المواد أو أسماء المحاضرات بسرعة..."
+      oninput="renderSubjects()"
+    />
+
+    <div id="subjectsList"></div>
+    <button class="btn-add" onclick="addSubject()">+ إضافة مادة جديدة</button>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "marjaai_subjects_v1";
+
+    const defaultSubjects = [
+      { name: "رياضيات هندسية", lectures: ["المحاضرة 1 - تفاضل.pdf", "المحاضرة 2 - تكامل.pdf"] },
+      { name: "فيزياء عامة", lectures: ["الحركة والقوانين.pdf"] },
+      { name: "برمجة", lectures: ["مقدمة في الخوارزميات.pdf"] }
+    ];
+
+    function loadSubjects() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          return JSON.parse(saved);
+        } catch (e) {
+          return defaultSubjects;
+        }
+      }
+      return defaultSubjects;
+    }
+
+    let subjects = loadSubjects();
+
+    function saveSubjects() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(subjects));
+    }
+
+    function renderSubjects() {
+      const keyword = document.getElementById("searchInput").value.trim().toLowerCase();
+      const container = document.getElementById("subjectsList");
+      container.innerHTML = "";
+
+      let foundCount = 0;
+
+      subjects.forEach((subject, index) => {
+        const nameMatch = subject.name.toLowerCase().includes(keyword);
+        const matchingLectures = subject.lectures.filter(lec => lec.toLowerCase().includes(keyword));
+
+        if (!keyword || nameMatch || matchingLectures.length > 0) {
+          foundCount++;
+          const lecturesToShow = keyword && !nameMatch ? matchingLectures : subject.lectures;
+
+          const card = document.createElement("div");
+          card.className = "subject-card";
+          card.innerHTML = `
+            <div class="subject-header">
+              <div>
+                <span class="subject-title">${subject.name}</span>
+                <span class="count">(${subject.lectures.length} ملفات)</span>
+              </div>
+              <div class="actions">
+                <button class="btn-upload" onclick="uploadLecture(${index})">رفع محاضرة</button>
+                <button class="btn-summary" onclick="showSummary(${index})">ملخص / أسئلة</button>
+              </div>
+            </div>
+            <ul class="lectures">
+              ${lecturesToShow.length ? lecturesToShow.map(l => `<li>${l}</li>`).join("") : "<li>لا توجد محاضرات بعد</li>"}
+            </ul>
+          `;
+          container.appendChild(card);
+        }
+      });
+
+      if (foundCount === 0) {
+        container.innerHTML = `<div class="empty">لا توجد نتائج مطابقة لـ "${keyword}"</div>`;
+      }
+    }
+
+    function addSubject() {
+      const name = prompt("اكتبي اسم المادة الجديدة:");
+      if (name && name.trim()) {
+        subjects.push({ name: name.trim(), lectures: [] });
+        saveSubjects();
+        renderSubjects();
+      }
+    }
+
+    function uploadLecture(index) {
+      const fileName = prompt(`اكتبي اسم المحاضرة/الملف لمادة "${subjects[index].name}":`);
+      if (fileName && fileName.trim()) {
+        subjects[index].lectures.push(fileName.trim());
+        saveSubjects();
+        renderSubjects();
+      }
+    }
+
+    function showSummary(index) {
+      const subject = subjects[index];
+      alert(
+        `مادة: ${subject.name}\n` +
+        `عدد الملفات: ${subject.lectures.length}\n\n` +
+        `في النسخة الكاملة هنا هيظهر:\n- ملخص أهم النقاط\n- أسئلة اختيارات (MCQ)\n- بطاقات مراجعة (Flashcards)`
+      );
+    }
+
+    function resetData() {
+      if (confirm("هل تريدين إعادة ضبط المواد للوضع الافتراضي؟")) {
+        subjects = JSON.parse(JSON.stringify(defaultSubjects));
+        saveSubjects();
+        renderSubjects();
+      }
+    }
+
+    renderSubjects();
+  </script>
+</body>
+</html>
